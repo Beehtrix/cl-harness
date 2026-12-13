@@ -83,13 +83,27 @@ event log like every other projection."))
   "Latest result of every contract and property seen, newest first."
   (%results ledger))
 
+(defun %contract-name-parts (name)
+  "NAME as (values PACKAGE SYMBOL), split at its last colon. PACKAGE is NIL for
+an unqualified name."
+  (let ((colon (position #\: name :from-end t)))
+    (if colon
+        (values (string-right-trim ":" (subseq name 0 colon)) (subseq name (1+ colon)))
+        (values nil name))))
+
 (defun contract-name-equal (a b)
   "True when A and B name the same contract. Ignores case and the number of
 colons that separates the package from the symbol: cl-mcp reports the canonical
 HOME-PACKAGE::NAME, while a spec system's own callers write HOME-PACKAGE:NAME
-(#27), and both must match."
+(#27), and both must match. The package and the symbol are compared separately,
+so FOO::BAR and FO::OBAR stay different names."
   (and (stringp a) (stringp b)
-       (string-equal (remove #\: a) (remove #\: b))))
+       (multiple-value-bind (package-a symbol-a) (%contract-name-parts a)
+         (multiple-value-bind (package-b symbol-b) (%contract-name-parts b)
+           (and (string-equal symbol-a symbol-b)
+                (if package-a
+                    (and package-b (string-equal package-a package-b))
+                    (null package-b)))))))
 
 (defun find-contract-result (ledger name)
   "Latest result for NAME (a qualified symbol name, case-insensitive and

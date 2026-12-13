@@ -14,6 +14,7 @@
   (:import-from #:cl-harness/src/agent/spec-ledger
                 #:spec-ledger
                 #:contract-results
+                #:contract-name-equal
                 #:find-contract-result
                 #:active-counterexamples
                 #:contracts-verified-p
@@ -133,3 +134,10 @@
     (ok single)
     (ok (eq single double))
     (ok (equal "failed" (contract-result-status single)))))
+
+(deftest a-name-from-another-package-does-not-match
+  ;; #27 review: deleting every colon made FOO::BAR and FO::OBAR compare
+  ;; equal, so %judge could return one contract's verdict for another.
+  (ng (contract-name-equal "FOO::BAR" "FO::OBAR"))
+  (ng (contract-name-equal "FOO:BAR" "FOOB:AR"))
+  (ok (contract-name-equal "FOO::BAR" "foo:bar")))
